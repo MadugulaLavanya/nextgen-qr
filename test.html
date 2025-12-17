@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Analysis API Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .test-section {
+            margin-bottom: 30px;
+        }
+
+        .test-section h2 {
+            font-size: 1.2rem;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .quick-tests {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .quick-test-btn {
+            padding: 10px;
+            font-size: 14px;
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .quick-test-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .results h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .result-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #555;
+            margin-right: 10px;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .risk-safe {
+            background: #10b981;
+            color: white;
+        }
+
+        .risk-low {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .risk-medium {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .risk-high {
+            background: #ef4444;
+            color: white;
+        }
+
+        .risk-critical {
+            background: #dc2626;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .error {
+            background: #fee;
+            border-left-color: #f00;
+            color: #c00;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔍 QR Analysis API Tester</h1>
+        <p class="subtitle">Test the AI-powered QR code analysis backend</p>
+
+        <div class="test-section">
+            <h2>Test Analysis</h2>
+            <div class="input-group">
+                <label for="contentInput">QR Code Content:</label>
+                <textarea id="contentInput" rows="3"
+                    placeholder="Enter URL, UPI payment, product code, or any text...">https://google.com</textarea>
+            </div>
+            <button onclick="analyzeContent()">🔬 Analyze</button>
+
+            <div class="quick-tests">
+                <button class="quick-test-btn" onclick="testContent('https://google.com')">Safe URL</button>
+                <button class="quick-test-btn" onclick="testContent('http://bit.ly/test')">URL Shortener</button>
+                <button class="quick-test-btn" onclick="testContent('http://verify-account.tk')">Phishing</button>
+                <button class="quick-test-btn" onclick="testContent('upi://pay?pa=test@upi&am=100')">UPI
+                    Payment</button>
+                <button class="quick-test-btn" onclick="testContent('9780201379624')">Product Code</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <p>⏳ Analyzing...</p>
+        </div>
+
+        <div class="results" id="results">
+            <h3>📊 Analysis Results</h3>
+            <div id="resultsContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api/analyze';
+
+        function testContent(content) {
+            document.getElementById('contentInput').value = content;
+            analyzeContent();
+        }
+
+        async function analyzeContent() {
+            const content = document.getElementById('contentInput').value.trim();
+            if (!content) {
+                alert('Please enter some content to analyze');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const resultsContent = document.getElementById('resultsContent');
+
+            loading.classList.add('show');
+            results.classList.remove('show');
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                resultsContent.innerHTML = `
+                    <div class="result-item error">
+                        <strong>Error:</strong> ${error.message}
+                        <br><br>
+                        Make sure the backend server is running on http://localhost:8000
+                    </div>
+                `;
+                results.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        function displayResults(data) {
+            const resultsContent = document.getElementById('resultsContent');
+            const results = document.getElementById('results');
+
+            const riskClass = `risk-${data.risk_level}`;
+
+            let anomaliesHtml = '';
+            if (data.anomalies && data.anomalies.length > 0) {
+                anomaliesHtml = `
+                    <div class="result-item">
+                        <span class="result-label">⚠️ Anomalies:</span>
+                        <ul style="margin-top: 10px; margin-left: 20px;">
+                            ${data.anomalies.map(a => `
+                                <li><strong>${a.type}:</strong> ${a.description} (${a.severity})</li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            resultsContent.innerHTML = `
+                <div class="result-item">
+                    <span class="result-label">Content Type:</span>
+                    ${data.content_type.toUpperCase()}
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Category:</span>
+                    ${data.category}
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Risk Score:</span>
+                    ${data.risk_score.toFixed(2)} / 1.00
+                    <span class="risk-badge ${riskClass}">${data.risk_level}</span>
+                </div>
+                ${anomaliesHtml}
+                <div class="result-item">
+                    <span class="result-label">💡 Recommendation:</span>
+                    <div style="margin-top: 10px;">${data.recommendation}</div>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Raw Content:</span>
+                    <div style="margin-top: 10px; font-family: monospace; word-break: break-all; background: #f0f0f0; padding: 10px; border-radius: 5px;">
+                        ${data.details.raw_content}
+                    </div>
+                </div>
+            `;
+
+            results.classList.add('show');
+        }
+
+        // Test on load
+        window.addEventListener('load', () => {
+            console.log('QR Analysis API Tester loaded');
+            console.log('Backend should be running on:', API_URL);
+        });
+    </script>
+</body>
+
+</html>
